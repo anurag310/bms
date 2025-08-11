@@ -1,0 +1,32 @@
+{
+  "name": "bus-management-system",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "common",
+    "services/*"
+  ],
+  "scripts": {
+    "bootstrap": "npm install",
+    "start:auth": "npm --workspace @bms/auth-service run start",
+    "start:booking": "npm --workspace @bms/booking-service run start",
+    "start:payment": "npm --workspace @bms/payment-service run start",
+    "lint": "eslint . --ext .ts --max-warnings=0"
+  },
+  "devDependencies": {
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.13.0",
+    "@sendgrid/mail": "^8.1.5",
+    "cors": "^2.8.5",
+    "http-status": "^2.1.0",
+    "prisma": "^6.13.0",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

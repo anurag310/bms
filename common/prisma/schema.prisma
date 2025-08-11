@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model user {
+  id              Int         @id @default(autoincrement())
+  email           String      @unique
+  password        String
+  name            String
+  phone           String?     @map("phone")
+  isEmailVerified Boolean     @default(false) @map("is_email_verified")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  bookings        booking[]
+  userRoles       user_role[]
+  driver          driver?
+  tokens          token[]
+}
+
+model role {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
+  description String?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  userRoles   user_role[]
+}
+
+model user_role {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  roleId      Int      @map("role_id")
+  assignedAt  DateTime @default(now()) @map("assigned_at")
+
+  user        user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+}
+
+model driver {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique @map("user_id")
+  licenseNumber  String   @unique @map("license_number")
+  licenseExpiry  DateTime? @map("license_expiry")
+  assignedBusId  Int?     @map("assigned_bus_id")
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user           user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedBus    bus?     @relation(fields: [assignedBusId], references: [id])
+}
+
+model bus {
+  id         Int       @id @default(autoincrement())
+  busNumber  String    @unique @map("bus_number")
+  type       String
+  capacity   Int
+  amenities  String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  trips      trip[]
+  drivers    driver[]
+}
+
+model route {
+  id           Int       @id @default(autoincrement())
+  source       String
+  destination  String
+  distanceKm   Float     @map("distance_km")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  trips        trip[]
+}
+
+model trip {
+  id                  Int           @id @default(autoincrement())
+  busId               Int           @map("bus_id")
+  routeId             Int           @map("route_id")
+  departure           DateTime
+  arrival             DateTime
+  price               Float
+  status              trip_status   @default(SCHEDULED)
+
+  bus                 bus           @relation(fields: [busId], references: [id])
+  route               route         @relation(fields: [routeId], references: [id])
+  bookings            booking[]
+  seatAvailabilities  seat_availability[]
+}
+
+enum trip_status {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model seat {
+  id                  Int                 @id @default(autoincrement())
+  seatNumber          String              @map("seat_number")
+  type                String
+  seatAvailabilities  seat_availability[]
+}
+
+model seat_availability {
+  id         Int         @id @default(autoincrement())
+  tripId     Int         @map("trip_id")
+  seatId     Int         @map("seat_id")
+  status     seat_status @default(AVAILABLE)
+
+  trip       trip        @relation(fields: [tripId], references: [id])
+  seat       seat        @relation(fields: [seatId], references: [id])
+  booking    booking?
+}
+
+enum seat_status {
+  AVAILABLE
+  BOOKED
+  HELD
+}
+
+model booking {
+  id                 Int               @id @default(autoincrement())
+  userId             Int               @map("user_id")
+  tripId             Int               @map("trip_id")
+  seatAvailId        Int               @unique @map("seat_avail_id")
+  bookingDate        DateTime          @default(now()) @map("booking_date")
+  status             booking_status
+
+  user               user              @relation(fields: [userId], references: [id])
+  trip               trip              @relation(fields: [tripId], references: [id])
+  seatAvailability   seat_availability @relation(fields: [seatAvailId], references: [id])
+  payment            payment?
+}
+
+enum booking_status {
+  CONFIRMED
+  CANCELLED
+}
+
+model payment {
+  id           Int       @id @default(autoincrement())
+  bookingId    Int       @unique @map("booking_id")
+  amount       Float
+  method       String
+  paymentDate  DateTime  @default(now()) @map("payment_date")
+  status       String
+
+  booking      booking   @relation(fields: [bookingId], references: [id])
+}
+
+model otp {
+  id        Int      @id @default(autoincrement())
+  email     String
+  otp       Int
+  type      otp_type
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email, type])
+}
+
+enum otp_type {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+model token {
+  id        Int         @id @default(autoincrement())
+  userId    Int         @map("user_id")
+  token     String      @unique
+  type      token_type
+  expiresAt DateTime    @map("expires_at")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  user      user        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+enum token_type {
+  REFRESH_TOKEN
+  RESET_TOKEN
+  ACCESS_TOKEN
+}
